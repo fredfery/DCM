@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impact Measurement Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+        .card {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .message-box {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            z-index: 100;
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+        .input-group-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        .header-bg-blue { background-color: #cfe2f3; }
+        .header-bg-green { background-color: #d9ead3; }
+        .header-bg-yellow { background-color: #fce5cd; }
+        .header-bg-red { background-color: #f4cccc; }
+        .header-bg-purple { background-color: #d9d2e9; }
+        .header-bg-teal { background-color: #d0e0e3; }
+    </style>
+</head>
+<body class="p-6 md:p-10">
+
+    <div class="message-box p-4 bg-red-500 text-white rounded-lg shadow-xl hidden" id="messageBox">
+        Please fill in the required fields.
+    </div>
+
+    <!-- Main Container -->
+    <div class="container flex flex-col items-center">
+        <!-- Logo -->
+        <div class="mb-6 w-48 md:w-64">
+            <img src="https://static.wixstatic.com/media/2608ce_4ffd1217cfad49bb950c7e852ea7dbc0~mv2.png/v1/crop/x_0,y_84,w_1280,h_857/fill/w_133,h_89,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/FullLogo_Transparent.png" alt="Data ChangeMakers Logo" class="w-full h-auto">
+        </div>
+
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Impact Measurement Tool</h1>
+            <p class="text-lg text-gray-600">
+                Develop a data strategy for your impact measurement based on a Theory of Change.
+            </p>
+        </div>
+        
+        <!-- Elevator Pitch & Problem Statement Section -->
+        <div class="card w-full mb-10">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800">Elevator Pitch & Problem Statement</h2>
+            <div class="space-y-6">
+                <div>
+                    <label for="org-name" class="block text-sm font-medium text-gray-700">Organization Name</label>
+                    <input type="text" id="org-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2">
+                </div>
+                <div>
+                    <label for="audience" class="block text-sm font-medium text-gray-700">Target Audience</label>
+                    <textarea id="audience" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2"></textarea>
+                </div>
+                <div>
+                    <label for="problem" class="block text-sm font-medium text-gray-700">The Problem You Solve</label>
+                    <textarea id="problem" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2"></textarea>
+                </div>
+                <div>
+                    <label for="solution" class="block text-sm font-medium text-gray-700">Your Solution / Program</label>
+                    <textarea id="solution" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Theory of Change Table -->
+        <div class="card w-full mb-10 overflow-x-auto">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800">Theory of Change</h2>
+            <p class="text-gray-600 mb-4">How does change happen?</p>
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr>
+                        <th class="p-4 border border-gray-300 bg-yellow-100 font-semibold text-gray-800">Primary activity</th>
+                        <th class="p-4 border border-gray-300 bg-blue-100 font-semibold text-gray-800">Social issue you are trying to address</th>
+                        <th class="p-4 border border-gray-300 bg-green-100 font-semibold text-gray-800">Outcome you are trying to achieve</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="p-4 border border-gray-300" id="toc-primary-activity"></td>
+                        <td class="p-4 border border-gray-300" id="toc-social-issue"></td>
+                        <td class="p-4 border border-gray-300" id="toc-outcome"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Logic Model Table -->
+        <div class="card w-full mb-10 overflow-x-auto">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800">Logic Model</h2>
+            <p class="text-gray-600 mb-4">How is our work supposed to create change?</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+                <!-- Inputs -->
+                <div class="space-y-2">
+                    <h3 class="font-bold p-2 header-bg-blue rounded-md">Inputs</h3>
+                    <div id="inputs-group" class="space-y-2"></div>
+                    <button class="add-item-btn mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium" data-type="inputs">+ Add another</button>
+                </div>
+                <!-- Activities -->
+                <div class="space-y-2">
+                    <h3 class="font-bold p-2 header-bg-red rounded-md">Activities</h3>
+                    <div id="activities-group" class="space-y-2"></div>
+                    <button class="add-item-btn mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium" data-type="activities">+ Add another</button>
+                </div>
+                <!-- Outputs -->
+                <div class="space-y-2">
+                    <h3 class="font-bold p-2 header-bg-yellow rounded-md">Outputs</h3>
+                    <div id="outputs-group" class="space-y-2"></div>
+                    <button class="add-item-btn mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium" data-type="outputs">+ Add another</button>
+                </div>
+                <!-- Outcomes -->
+                <div class="space-y-2">
+                    <h3 class="font-bold p-2 header-bg-green rounded-md">Outcomes</h3>
+                    <div id="outcomes-group" class="space-y-2"></div>
+                    <button class="add-item-btn mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium" data-type="outcomes">+ Add another</button>
+                </div>
+                <!-- Impact -->
+                <div class="space-y-2">
+                    <h3 class="font-bold p-2 header-bg-purple rounded-md">Impact</h3>
+                    <div id="impact-group" class="space-y-2"></div>
+                    <button class="add-item-btn mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium" data-type="impact">+ Add another</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Evaluation Framework Table -->
+        <div class="card w-full mb-10 overflow-x-auto">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800">Evaluation Framework</h2>
+            <p class="text-gray-600 mb-4">How will we know we've created the change we intended?</p>
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr>
+                        <th class="p-4 border border-gray-300 header-bg-green font-semibold text-gray-800">Outcome</th>
+                        <th class="p-4 border border-gray-300 header-bg-teal font-semibold text-gray-800">Indicators</th>
+                        <th class="p-4 border border-gray-300 header-bg-red font-semibold text-gray-800">Measurement Tools</th>
+                    </tr>
+                </thead>
+                <tbody id="evaluation-table-body">
+                    <!-- Dynamic rows will be added here -->
+                    <tr>
+                        <td colspan="3" class="p-4 text-center italic text-gray-500">Add outcomes and indicators in the Logic Model section to populate this table.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>
+                Learn more at <a href="https://www.datachangemakers.org/" target="_blank" class="text-blue-600 hover:underline">www.datachangemakers.org</a>
+            </p>
+            <p>
+                Contact us: <a href="mailto:info@datachangemakers.org" class="text-blue-600 hover:underline">info@datachangemakers.org</a>
+            </p>
+        </footer>
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="fixed bottom-6 right-6 z-50">
+        <button id="export-btn" class="bg-blue-600 text-white font-medium py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 transition-colors duration-300">
+            Export to Excel
+        </button>
+    </div>
+
+
+    <script>
+        // Global state and data
+        const state = {
+            pitch: {},
+            logicModel: {
+                inputs: [''],
+                activities: [''],
+                outputs: [''],
+                outcomes: [''],
+                impact: [''],
+            },
+            // New structure to handle multiple indicators per outcome
+            evaluationFramework: [],
+        };
+        
+        const dummyData = {
+            pitch: {
+                orgName: 'Community First Foundation',
+                audience: 'young adults facing financial challenges',
+                problem: 'the lack of access to financial literacy education',
+                solution: 'a comprehensive program offering workshops and one-on-one coaching'
+            },
+            logicModel: {
+                inputs: ['Volunteer hours', 'Workshop materials', 'Funding', 'Partnerships with local banks'],
+                activities: ['Host weekly financial literacy workshops', 'Provide one-on-one financial coaching sessions', 'Distribute budgeting tools and resources'],
+                outputs: ['10 workshops hosted', '50 participants enrolled in coaching', '100 resource packets distributed'],
+                outcomes: ['Participants have increased confidence in managing their finances', 'Participants improve their credit scores'],
+                impact: ['Increased financial stability for young adults in the community', 'Reduced reliance on predatory loans']
+            },
+        };
+
+        // Function definitions
+        const showMessage = (message, type = 'error') => {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.textContent = message;
+            messageBox.className = `message-box p-4 rounded-lg shadow-xl block ${type === 'error' ? 'bg-red-500 text-white' : 'bg-green-500 text-white'}`;
+            messageBox.style.transform = 'translateY(0)';
+            setTimeout(() => {
+                messageBox.style.transform = 'translateY(-100px)';
+                messageBox.classList.add('hidden');
+            }, 3000);
+        };
+
+        const renderTOC = () => {
+            const tocTable = {
+                primaryActivity: document.getElementById('toc-primary-activity'),
+                socialIssue: document.getElementById('toc-social-issue'),
+                outcome: document.getElementById('toc-outcome'),
+            };
+            const pitchInputs = {
+                problem: document.getElementById('problem'),
+                solution: document.getElementById('solution'),
+            };
+
+            tocTable.primaryActivity.textContent = pitchInputs.solution.value || '';
+            tocTable.socialIssue.textContent = pitchInputs.problem.value || '';
+            tocTable.outcome.textContent = state.logicModel.outcomes.filter(o => o.trim() !== '').join(', ') || '';
+            
+            state.pitch = {
+                orgName: document.getElementById('org-name').value,
+                audience: document.getElementById('audience').value,
+                problem: pitchInputs.problem.value,
+                solution: pitchInputs.solution.value,
+            };
+        };
+
+        const renderLogicModel = () => {
+            const logicModelGroups = {
+                inputs: document.getElementById('inputs-group'),
+                activities: document.getElementById('activities-group'),
+                outputs: document.getElementById('outputs-group'),
+                outcomes: document.getElementById('outcomes-group'),
+                impact: document.getElementById('impact-group'),
+            };
+
+            // Update evaluation framework based on logic model outcomes
+            const currentOutcomes = state.logicModel.outcomes.filter(o => o.trim() !== '');
+            state.evaluationFramework = currentOutcomes.map(outcome => {
+                const existing = state.evaluationFramework.find(item => item.outcome === outcome);
+                return existing || { outcome, indicators: [''], measurementTools: [''] };
+            });
+            // Remove any old outcomes that are no longer in the logic model
+            state.evaluationFramework = state.evaluationFramework.filter(item => currentOutcomes.includes(item.outcome));
+
+
+            for (const key in logicModelGroups) {
+                const container = logicModelGroups[key];
+                if (container) {
+                    container.innerHTML = '';
+                    state.logicModel[key].forEach((item, index) => {
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = item;
+                        input.className = 'w-full rounded-md border-gray-300 p-2 text-sm';
+                        input.addEventListener('input', (e) => {
+                            state.logicModel[key][index] = e.target.value;
+                            renderTOC();
+                            renderEvaluationFramework();
+                        });
+                        container.appendChild(input);
+                    });
+                }
+            }
+            renderEvaluationFramework();
+        };
+
+        const renderEvaluationFramework = () => {
+            const evaluationTableBody = document.getElementById('evaluation-table-body');
+            evaluationTableBody.innerHTML = '';
+
+            if (state.evaluationFramework.length === 0) {
+                evaluationTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="p-4 text-center italic text-gray-500">Add outcomes and indicators in the Logic Model section to populate this table.</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            state.evaluationFramework.forEach((item, outcomeIndex) => {
+                const numIndicators = Math.max(item.indicators.length, item.measurementTools.length);
+                
+                for (let i = 0; i < numIndicators; i++) {
+                    const row = document.createElement('tr');
+                    
+                    if (i === 0) {
+                        const outcomeCell = document.createElement('td');
+                        outcomeCell.className = "p-4 border border-gray-300 align-top";
+                        outcomeCell.rowSpan = numIndicators;
+                        outcomeCell.innerHTML = `
+                            <div class="flex items-start">
+                                <span class="flex-grow">${item.outcome}</span>
+                                <button data-outcome-index="${outcomeIndex}" class="add-indicator-btn ml-2 text-blue-600 hover:text-blue-800 text-xs font-medium">+ Add indicator</button>
+                            </div>
+                        `;
+                        row.appendChild(outcomeCell);
+                    }
+                    
+                    const indicatorCell = document.createElement('td');
+                    indicatorCell.className = "p-2 border border-gray-300";
+                    indicatorCell.innerHTML = `<textarea rows="1" class="w-full h-full p-1 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm resize-none" data-outcome-index="${outcomeIndex}" data-indicator-index="${i}">${item.indicators[i] || ''}</textarea>`;
+                    row.appendChild(indicatorCell);
+
+                    const toolCell = document.createElement('td');
+                    toolCell.className = "p-2 border border-gray-300";
+                    toolCell.innerHTML = `<textarea rows="1" class="w-full h-full p-1 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm resize-none" data-outcome-index="${outcomeIndex}" data-tool-index="${i}">${item.measurementTools[i] || ''}</textarea>`;
+                    row.appendChild(toolCell);
+
+                    evaluationTableBody.appendChild(row);
+                }
+                
+                if (numIndicators === 0) {
+                    const row = document.createElement('tr');
+                    const outcomeCell = document.createElement('td');
+                    outcomeCell.className = "p-4 border border-gray-300 align-top";
+                    outcomeCell.innerHTML = `
+                        <div class="flex items-start">
+                            <span class="flex-grow">${item.outcome}</span>
+                            <button data-outcome-index="${outcomeIndex}" class="add-indicator-btn ml-2 text-blue-600 hover:text-blue-800 text-xs font-medium">+ Add indicator</button>
+                        </div>
+                    `;
+                    const indicatorCell = document.createElement('td');
+                    indicatorCell.className = "p-2 border border-gray-300";
+                    const toolCell = document.createElement('td');
+                    toolCell.className = "p-2 border border-gray-300";
+                    row.appendChild(outcomeCell);
+                    row.appendChild(indicatorCell);
+                    row.appendChild(toolCell);
+                    evaluationTableBody.appendChild(row);
+                }
+            });
+            
+            document.querySelectorAll('.add-indicator-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const outcomeIndex = parseInt(e.target.dataset.outcomeIndex, 10);
+                    state.evaluationFramework[outcomeIndex].indicators.push('');
+                    state.evaluationFramework[outcomeIndex].measurementTools.push('');
+                    renderEvaluationFramework();
+                });
+            });
+
+            document.querySelectorAll('#evaluation-table-body textarea[data-indicator-index]').forEach(textarea => {
+                textarea.addEventListener('input', (e) => {
+                    const outcomeIndex = parseInt(e.target.dataset.outcomeIndex, 10);
+                    const indicatorIndex = parseInt(e.target.dataset.indicatorIndex, 10);
+                    state.evaluationFramework[outcomeIndex].indicators[indicatorIndex] = e.target.value;
+                });
+            });
+
+            document.querySelectorAll('#evaluation-table-body textarea[data-tool-index]').forEach(textarea => {
+                textarea.addEventListener('input', (e) => {
+                    const outcomeIndex = parseInt(e.target.dataset.outcomeIndex, 10);
+                    const toolIndex = parseInt(e.target.dataset.toolIndex, 10);
+                    state.evaluationFramework[outcomeIndex].measurementTools[toolIndex] = e.target.value;
+                });
+            });
+        };
+
+        const addLogicModelItem = (key) => {
+            state.logicModel[key].push('');
+            renderLogicModel();
+        };
+
+        const exportToExcel = () => {
+            const wb = XLSX.utils.book_new();
+            
+            // Sheet 1: Elevator Pitch
+            const pitchData = [
+                ['Elevator Pitch & Problem Statement'],
+                [],
+                ['Organization Name', document.getElementById('org-name').value],
+                ['Target Audience', document.getElementById('audience').value],
+                ['The Problem You Solve', document.getElementById('problem').value],
+                ['Your Solution / Program', document.getElementById('solution').value],
+            ];
+            const ws1 = XLSX.utils.aoa_to_sheet(pitchData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Elevator Pitch');
+            
+            // Sheet 2: Theory of Change & Logic Model
+            const logicModelData = [
+                ['THEORY OF CHANGE'],
+                ['How does change happen?'],
+                [],
+                ['Primary activity', 'Social issue you are trying to address', 'Outcome you are trying to achieve'],
+                [document.getElementById('solution').value, document.getElementById('problem').value, state.logicModel.outcomes.filter(o => o.trim() !== '').join(', ')],
+                [],
+                ['LOGIC MODEL'],
+                ['How is our work supposed to create change?'],
+                [],
+                ['Inputs', 'Activities', 'Outputs', 'Outcomes', 'Impact'],
+            ];
+            const longest = Math.max(
+                state.logicModel.inputs.length,
+                state.logicModel.activities.length,
+                state.logicModel.outputs.length,
+                state.logicModel.outcomes.length,
+                state.logicModel.impact.length
+            );
+
+            for (let i = 0; i < longest; i++) {
+                logicModelData.push([
+                    state.logicModel.inputs[i] || '',
+                    state.logicModel.activities[i] || '',
+                    state.logicModel.outputs[i] || '',
+                    state.logicModel.outcomes[i] || '',
+                    state.logicModel.impact[i] || '',
+                ]);
+            }
+            const ws2 = XLSX.utils.aoa_to_sheet(logicModelData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Logic Model');
+
+            // Sheet 3: Evaluation Framework
+            const evaluationData = [
+                ['Evaluation Framework'],
+                ['How will we know we\'ve created the change we intended?'],
+                [],
+                ['Outcome', 'Indicators', 'Measurement Tools'],
+            ];
+
+            state.evaluationFramework.forEach(item => {
+                const numIndicators = Math.max(item.indicators.length, item.measurementTools.length, 1);
+                for (let i = 0; i < numIndicators; i++) {
+                    evaluationData.push([
+                        i === 0 ? item.outcome : '',
+                        item.indicators[i] || '',
+                        item.measurementTools[i] || ''
+                    ]);
+                }
+            });
+
+            const ws3 = XLSX.utils.aoa_to_sheet(evaluationData);
+            XLSX.utils.book_append_sheet(wb, ws3, 'Evaluation Framework');
+
+            XLSX.writeFile(wb, 'DCM_Impact_Strategy.xlsx');
+        };
+
+        // Event Listeners
+        window.onload = () => {
+            const elements = {
+                pitchInputs: {
+                    orgName: document.getElementById('org-name'),
+                    audience: document.getElementById('audience'),
+                    problem: document.getElementById('problem'),
+                    solution: document.getElementById('solution'),
+                },
+                exportBtn: document.getElementById('export-btn'),
+            };
+
+            // Check if any fields are empty before pre-filling with dummy data
+            if (elements.pitchInputs.orgName.value === '' && document.getElementById('outcomes-group').children.length === 0) {
+                elements.pitchInputs.orgName.value = dummyData.pitch.orgName;
+                elements.pitchInputs.audience.value = dummyData.pitch.audience;
+                elements.pitchInputs.problem.value = dummyData.pitch.problem;
+                elements.pitchInputs.solution.value = dummyData.pitch.solution;
+                state.logicModel = dummyData.logicModel;
+            }
+            
+            renderLogicModel();
+            renderTOC();
+
+            elements.exportBtn.addEventListener('click', exportToExcel);
+            elements.pitchInputs.orgName.addEventListener('input', renderTOC);
+            elements.pitchInputs.audience.addEventListener('input', renderTOC);
+            elements.pitchInputs.problem.addEventListener('input', renderTOC);
+            elements.pitchInputs.solution.addEventListener('input', renderTOC);
+
+            document.querySelectorAll('.add-item-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const key = e.target.dataset.type;
+                    addLogicModelItem(key);
+                });
+            });
+        };
+    </script>
+</body>
+</html>
